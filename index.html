@@ -28,7 +28,7 @@ canvas{flex:1;width:100%;min-height:0;touch-action:none}
 <div id="pick"><h1>Şehrini nerede kuracaksın?</h1>
 <div id="scroll"></div><input id="q" placeholder="İl ara" aria-label="İl ara"><div id="list"></div></div>
 <div id="app" hidden>
-<div id="top"><b id="name"></b><button id="spd">Hız 1x</button><button id="back">Şehir değiştir</button></div>
+<div id="top"><b id="name"></b><button id="spd">Hız 1x</button><button id="rst">Sıfırla</button><button id="back">Şehir değiştir</button></div>
 <div id="stats"></div><canvas id="c"></canvas><div id="msg" aria-live="polite"></div><div id="bar"></div></div>
 <script>
 const $=s=>document.querySelector(s);
@@ -58,9 +58,13 @@ const N=12,cv=$('#c'),g=cv.getContext('2d');
 let city,map,money,sel='yol',zoom=1,ox=0,oy=0,day,speed=1,goal,st;
 function start(c){city=c;money=3000;day=1;goal=0;sel='yol';zoom=1;ox=oy=0;
 map=[...Array(N*N)].map((_,i)=>{const x=i%N,y=i/N|0;if(sea.includes(c.n)&&y>=N-2)return{w:1};return Math.random()<.07?{tree:1}:{}});
+try{const k=JSON.parse(localStorage.getItem('sehir:'+c.n));if(k&&k.map.length==N*N)({map,money,day,goal}=k)}catch(e){}
 $('#pick').hidden=true;$('#app').hidden=false;$('#name').textContent=c.n;
 say('Önce yol döşe; binalar yol kenarına kurulur. Evlere elektrik için santral gerekir.');bar();calc();resize()}
 $('#back').onclick=()=>{$('#app').hidden=true;$('#pick').hidden=false;city=null};
+let asked=0;
+$('#rst').onclick=()=>{if(Date.now()-asked>3000){asked=Date.now();return say('Bu ilin kaydı silinsin mi? Onay için Sıfırla’ya tekrar dokun.')}
+asked=0;try{localStorage.removeItem('sehir:'+city.n)}catch(e){}start(city)};
 $('#spd').onclick=()=>{speed=speed==1?3:speed==3?0:1;$('#spd').textContent=speed?'Hız '+speed+'x':'Durdu'};
 const say=t=>$('#msg').textContent=t;
 function bar(){$('#bar').innerHTML=Object.entries(B).map(([k,v])=>`<button data-k="${k}" class="${k==sel?'on':''}">${v[1]} ${v[0]}<br>${v[2]?v[2]+' ₺':'&nbsp;'}</button>`).join('')}
@@ -74,7 +78,8 @@ hap=Math.round(Math.max(0,Math.min(100,hap-(1-power)*40-un*.2)));
 const staff=job?Math.min(1,(pop*.7+10)/job):1;
 inc=Math.round(inc>0?inc*(.5+hap/200)*power*(.4+.6*staff):inc);
 st={pop,job,prod,use,hap,inc};
-$('#stats').innerHTML=[['Para',Math.floor(money)+' ₺'],['Günlük',inc+' ₺'],['Nüfus',pop],['Elektrik',use+'/'+prod],['Mutluluk','%'+hap]].map(a=>`<div>${a[0]}<b>${a[1]}</b></div>`).join('')}
+$('#stats').innerHTML=[['Para',Math.floor(money)+' ₺'],['Günlük',inc+' ₺'],['Nüfus',pop],['Elektrik',use+'/'+prod],['Mutluluk','%'+hap]].map(a=>`<div>${a[0]}<b>${a[1]}</b></div>`).join('');
+try{localStorage.setItem('sehir:'+city.n,JSON.stringify({map,money,day,goal}))}catch(e){}}
 const G=[[p=>p.pop>=50,'50 nüfus',500],[p=>p.pop>=200&&p.hap>=60,'200 nüfus ve %60 mutluluk',1500],[p=>p.pop>=600,'600 nüfus',4000],[p=>p.pop>=1500&&p.hap>=75,'1500 nüfus ve %75 mutluluk',10000]];
 setInterval(()=>{if(!city||!speed)return;for(let i=0;i<speed;i++){day++;calc();money=Math.max(0,money+st.inc+5)}
 const q=G[goal];if(q&&q[0](st)){money+=q[2];goal++;say(`🎉 Hedef tamam: ${q[1]}. Ödül ${q[2]} ₺.`)}
