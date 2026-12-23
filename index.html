@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Şehrini Kur: Türkiye</title>
+<meta name="claude:search" content="Telefonda oynanan Türkçe şehir kurma oyunu. Türkiye haritasından bir il seçilir, izometrik arazide bina, yol ve park kurulur; para, nüfus, elektrik ve mutluluk yönetilir.">
+<style>
+:root{--bg:#e8f1f0;--card:#fff;--ink:#14343b;--acc:#c8323c;--sub:#57747a;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f262c;--card:#18363e;--ink:#e6f2f0;--sub:#9dbcc0}}
+:root[data-theme=dark]{--bg:#0f262c;--card:#18363e;--ink:#e6f2f0;--sub:#9dbcc0}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+:root{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+body{background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button,input{font:inherit;color:inherit;border:0;background:var(--card);border-radius:10px;padding:9px 12px}
+#app,#pick{height:100%;display:flex;flex-direction:column}
+[hidden]{display:none!important}
+h1{margin:12px;font-size:22px}
+#scroll{overflow:auto;flex:none}#scroll svg{display:block;width:900px}
+#list{flex:1;overflow:auto;display:flex;flex-wrap:wrap;gap:6px;padding:10px;align-content:flex-start}
+#q{margin:8px 10px 0}
+#top{display:flex;gap:6px;padding:8px;align-items:center}#top b{flex:1;font-size:17px}
+#stats{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;font-size:12px;color:var(--sub)}
+#stats b{display:block;font-size:14px;color:var(--ink)}
+canvas{flex:1;width:100%;min-height:0;touch-action:none}
+#msg{padding:4px 10px;min-height:40px;font-size:13px}
+#bar{display:flex;overflow-x:auto;gap:6px;padding:8px;flex:none}
+#bar button{flex:none;min-width:82px;font-size:12px}#bar .on{background:var(--acc);color:#fff}
+</style></head><body>
+<div id="pick"><h1>Şehrini nerede kuracaksın?</h1>
+<div id="scroll"></div><input id="q" placeholder="İl ara" aria-label="İl ara"><div id="list"></div></div>
+<div id="app" hidden>
+<div id="top"><b id="name"></b><button id="spd">Hız 1x</button><button id="back">Şehir değiştir</button></div>
+<div id="stats"></div><canvas id="c"></canvas><div id="msg" aria-live="polite"></div><div id="bar"></div></div>
+<script>
+const $=s=>document.querySelector(s);
+const C="Adana,35.3,37;Adıyaman,38.3,37.8;Afyonkarahisar,30.5,38.8;Ağrı,43,39.7;Aksaray,34,38.4;Amasya,35.8,40.7;Ankara,32.9,39.9;Antalya,30.7,36.9;Ardahan,42.7,41.1;Artvin,41.8,41.2;Aydın,27.8,37.8;Balıkesir,27.9,39.6;Bartın,32.3,41.6;Batman,41.1,37.9;Bayburt,40.2,40.3;Bilecik,30,40.1;Bingöl,40.5,38.9;Bitlis,42.1,38.4;Bolu,31.6,40.7;Burdur,30.3,37.7;Bursa,29.1,40.2;Çanakkale,26.4,40.1;Çankırı,33.6,40.6;Çorum,34.9,40.5;Denizli,29.1,37.8;Diyarbakır,40.2,37.9;Düzce,31.2,40.8;Edirne,26.6,41.7;Elazığ,39.2,38.7;Erzincan,39.5,39.7;Erzurum,41.3,39.9;Eskişehir,30.5,39.8;Gaziantep,37.4,37.1;Giresun,38.4,40.9;Gümüşhane,39.5,40.5;Hakkari,43.7,37.6;Hatay,36.2,36.3;Iğdır,44,39.9;Isparta,30.6,37.8;İstanbul,29,41.05;İzmir,27.1,38.4;Kahramanmaraş,36.9,37.6;Karabük,32.6,41.2;Karaman,33.2,37.2;Kars,43.1,40.6;Kastamonu,33.8,41.4;Kayseri,35.5,38.7;Kırıkkale,33.5,39.8;Kırklareli,27.2,41.7;Kırşehir,34.2,39.1;Kilis,37.1,36.7;Kocaeli,29.9,40.8;Konya,32.5,37.9;Kütahya,29.9,39.4;Malatya,38.3,38.4;Manisa,27.4,38.6;Mardin,40.7,37.3;Mersin,34.6,36.8;Muğla,28.4,37.2;Muş,41.5,38.7;Nevşehir,34.7,38.6;Niğde,34.7,38;Ordu,37.9,41;Osmaniye,36.2,37.1;Rize,40.5,41;Sakarya,30.4,40.7;Samsun,36.3,41.3;Siirt,41.9,37.9;Sinop,35.2,42;Sivas,37,39.7;Şanlıurfa,38.8,37.2;Şırnak,42.5,37.5;Tekirdağ,27.5,41;Tokat,36.6,40.3;Trabzon,39.7,41;Tunceli,39.5,39.1;Uşak,29.4,38.7;Van,43.4,38.5;Yalova,29.3,40.65;Yozgat,34.8,39.8;Zonguldak,31.8,41.45".split(';').map(s=>{const[n,x,y]=s.split(',');return{n,x:+x,y:+y}});
+const sea="Adana,Antalya,Aydın,Balıkesir,Bartın,Bursa,Çanakkale,Düzce,Giresun,Hatay,İstanbul,İzmir,Kastamonu,Kırklareli,Kocaeli,Mersin,Muğla,Ordu,Rize,Sakarya,Samsun,Sinop,Tekirdağ,Trabzon,Yalova,Zonguldak,Artvin".split(',');
+const P=(x,y)=>[(x-25.5)*45,(42.4-y)*58];
+const outline="26,40.7 26.3,41.8 28,42 29,41.2 31.4,41.3 33.3,42 35.1,42.1 36.5,41.3 38,41 40,40.9 41.5,41.5 43.4,41.1 44.8,39.7 44.4,38.4 44.8,37.2 42.4,37.1 40,36.9 38,36.8 36.6,36.7 36.1,35.9 35.8,36.7 34.5,36.7 32.8,36 30.6,36.8 29.5,36.2 27.4,36.8 27.2,37.9 26.3,38.3 27,39 26.1,39.5 27,40.4 29,40.4 28,41 27,40.7";
+$('#scroll').innerHTML=`<svg viewBox="0 0 900 390"><polygon fill="#8dbb82" stroke="#3d7a63" stroke-width="2" points="${outline.split(' ').map(p=>P(...p.split(',')))}"/>${C.map((c,i)=>{const[x,y]=P(c.x,c.y);return`<g data-i="${i}"><circle cx="${x}" cy="${y}" r="12" fill="transparent"/><circle cx="${x}" cy="${y}" r="3.5" fill="#c8323c"/><text x="${x}" y="${y-5}" font-size="8" text-anchor="middle" fill="#10272c">${c.n}</text></g>`}).join('')}</svg>`;
+function list(){const q=$('#q').value.toLocaleLowerCase('tr');$('#list').innerHTML=C.map((c,i)=>c.n.toLocaleLowerCase('tr').includes(q)?`<button data-i="${i}">${c.n}</button>`:'').join('')}
+list();$('#q').oninput=list;
+$('#pick').onclick=e=>{const t=e.target.closest('[data-i]');if(t)start(C[t.dataset.i])};
+
+// ad, simge, fiyat, renk, yükseklik, nüfus, iş, elektrik(+üretim), mutluluk, gelir
+const B={yol:['Yol','🛣️',20,'#59636a',0,0,0,0,0,0],
+ev:['Ev','🏠',100,'#e9a15b',14,8,0,-1,0,2],
+apt:['Apartman','🏢',350,'#d9715f',34,30,0,-3,-1,7],
+kule:['Gökdelen','🏙️',1500,'#5f95c4',80,100,30,-10,-2,35],
+market:['Market','🛒',300,'#e6c34a',16,0,12,-2,3,12],
+fab:['Fabrika','🏭',800,'#8b8f98',24,0,50,-6,-8,45],
+santral:['Santral','⚡',600,'#7a62a8',28,0,8,30,-4,-5],
+park:['Park','🌳',150,'#58a35c',0,0,0,0,7,-1],
+okul:['Okul','🏫',600,'#c9568a',22,0,10,-3,10,-6],
+hast:['Hastane','🏥',900,'#f0f0f0',30,0,20,-5,12,-10],
+cami:['Cami','🕌',700,'#cfd8cf',20,0,3,-1,9,-2],
+yik:['Yık','💥',0],yuk:['Yükselt','⬆️',0]};
+const N=12,cv=$('#c'),g=cv.getContext('2d');
+let city,map,money,sel='yol',zoom=1,ox=0,oy=0,day,speed=1,goal,st;
+function start(c){city=c;money=3000;day=1;goal=0;sel='yol';zoom=1;ox=oy=0;
+map=[...Array(N*N)].map((_,i)=>{const x=i%N,y=i/N|0;if(sea.includes(c.n)&&y>=N-2)return{w:1};return Math.random()<.07?{tree:1}:{}});
+$('#pick').hidden=true;$('#app').hidden=false;$('#name').textContent=c.n;
+say('Önce yol döşe; binalar yol kenarına kurulur. Evlere elektrik için santral gerekir.');bar();calc();resize()}
+$('#back').onclick=()=>{$('#app').hidden=true;$('#pick').hidden=false;city=null};
+$('#spd').onclick=()=>{speed=speed==1?3:speed==3?0:1;$('#spd').textContent=speed?'Hız '+speed+'x':'Durdu'};
+const say=t=>$('#msg').textContent=t;
+function bar(){$('#bar').innerHTML=Object.entries(B).map(([k,v])=>`<button data-k="${k}" class="${k==sel?'on':''}">${v[1]} ${v[0]}<br>${v[2]?v[2]+' ₺':'&nbsp;'}</button>`).join('')}
+$('#bar').onclick=e=>{const b=e.target.closest('button');if(!b)return;sel=b.dataset.k;
+[...$('#bar').children].forEach(x=>x.classList.toggle('on',x==b));
+const v=B[sel];say(sel=='yik'?'Yıkmak için dokun.':sel=='yuk'?'Binaya dokun: seviye en fazla 3, ücreti bina fiyatı kadar.':sel=='yol'?'Yol için boş karelere dokun.':`${v[0]}: nüfus ${v[5]}, iş ${v[6]}, elektrik ${v[7]}, mutluluk ${v[8]}, günlük ${v[9]} ₺`)};
+function calc(){let pop=0,job=0,prod=0,use=0,hap=60,inc=0;
+for(const t of map){const v=B[t.k];if(!v||t.k=='yol')continue;const l=t.l;pop+=v[5]*l;job+=v[6]*l;v[7]>0?prod+=v[7]*l:use-=v[7]*l;hap+=v[8]*l;inc+=v[9]*l}
+const power=use?Math.min(1,prod/use):1,un=Math.max(0,pop*.5-job);
+hap=Math.round(Math.max(0,Math.min(100,hap-(1-power)*40-un*.2)));
+const staff=job?Math.min(1,(pop*.7+10)/job):1;
+inc=Math.round(inc>0?inc*(.5+hap/200)*power*(.4+.6*staff):inc);
+st={pop,job,prod,use,hap,inc};
+$('#stats').innerHTML=[['Para',Math.floor(money)+' ₺'],['Günlük',inc+' ₺'],['Nüfus',pop],['Elektrik',use+'/'+prod],['Mutluluk','%'+hap]].map(a=>`<div>${a[0]}<b>${a[1]}</b></div>`).join('')}
+const G=[[p=>p.pop>=50,'50 nüfus',500],[p=>p.pop>=200&&p.hap>=60,'200 nüfus ve %60 mutluluk',1500],[p=>p.pop>=600,'600 nüfus',4000],[p=>p.pop>=1500&&p.hap>=75,'1500 nüfus ve %75 mutluluk',10000]];
+setInterval(()=>{if(!city||!speed)return;for(let i=0;i<speed;i++){day++;calc();money=Math.max(0,money+st.inc+5)}
+const q=G[goal];if(q&&q[0](st)){money+=q[2];goal++;say(`🎉 Hedef tamam: ${q[1]}. Ödül ${q[2]} ₺.`)}
+$('#name').textContent=`${city.n}, gün ${day}`+(G[goal]?'':' 🏆');calc()},2000);
+$('#name').onclick=()=>say(G[goal]?`Sıradaki hedef: ${G[goal][1]} (ödül ${G[goal][2]} ₺)`:'Tüm hedefler tamam!');
+
+function tap(x,y){const t=map[y*N+x],v=B[sel];if(t.w)return say('Denize inşaat yapılamaz.');
+if(sel=='yik'){if(!t.k&&!t.tree)return;if(money<10)return say('Yıkım için 10 ₺ gerek.');money-=10;map[y*N+x]={}}
+else if(sel=='yuk'){const b=B[t.k];if(!b||t.k=='yol'||t.k=='park')return say('Bu yükseltilemez.');if(t.l>2)return say('En yüksek seviyede.');if(money<b[2])return say(`Yükseltme ${b[2]} ₺.`);money-=b[2];t.l++;t.a=0}
+else{if(t.k||t.tree)return say('Kare dolu. Önce Yık.');if(money<v[2])return say('Paran yetmiyor, gelirin birikmesini bekle.');
+if(sel!='yol'&&sel!='park'&&![[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>x+a>=0&&x+a<N&&map[(y+b)*N+x+a]?.k=='yol'))return say('Bina bir yolun yanında olmalı.');
+money-=v[2];map[y*N+x]={k:sel,l:1,a:0}}calc()}
+
+let W,H,S;
+function resize(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);S=Math.max(W/(N*1.15),24)}
+addEventListener('resize',resize);
+const iso=(x,y)=>{const s=S*zoom;return[W/2+ox+(x-y)*s/2,H/2+oy+(x+y-N)*s/4]};
+function poly(p,c){g.fillStyle=c;g.beginPath();p.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.fill()}
+function block(x,y,pad,h,c,win){const a=iso(x+pad,y+pad),b=iso(x+1-pad,y+pad),d=iso(x+1-pad,y+1-pad),e=iso(x+pad,y+1-pad),u=p=>[p[0],p[1]-h];
+poly([e,d,u(d),u(e)],c);poly([b,d,u(d),u(b)],c);poly([b,d,u(d),u(b)],'#0005');poly([e,d,u(d),u(e)],'#0002');poly([u(a),u(b),u(d),u(e)],c);poly([u(a),u(b),u(d),u(e)],'#fff3');
+if(win)for(let k=8*zoom;k<h-4*zoom;k+=10*zoom)for(const f of[.3,.65]){g.fillStyle='#fff9b0';g.fillRect(e[0]+(d[0]-e[0])*f,e[1]+(d[1]-e[1])*f-k,3*zoom,4*zoom)}}
+function emoji(t,x,y,s){g.font=s+'px serif';g.textAlign='center';g.fillStyle='#000';g.fillText(t,x,y)}
+function draw(){requestAnimationFrame(draw);if(!city)return;g.clearRect(0,0,W,H);
+const snow=city.x>39&&city.y>38.5,s=S*zoom;
+for(let y=0;y<N;y++)for(let x=0;x<N;x++){const t=map[y*N+x],p=[iso(x,y),iso(x+1,y),iso(x+1,y+1),iso(x,y+1)],c=iso(x+.5,y+.5);
+poly(p,t.w?'#3b93b8':t.k=='yol'?'#59636a':snow?((x+y)%2?'#dfe9ea':'#d3e1e3'):((x+y)%2?'#8fbd72':'#83b367'));
+if(t.k=='yol'){g.fillStyle='#fff';g.fillRect(c[0]-2,c[1]-1,4,2)}
+if(t.tree)emoji('🌲',c[0],c[1]+s*.08,s*.4);
+const v=B[t.k];if(!v||t.k=='yol')continue;t.a=Math.min(1,t.a+.04);
+if(t.k=='park'){emoji('🌳',c[0]-s*.12,c[1],s*.35);emoji('🌷',c[0]+s*.14,c[1]+s*.08,s*.25);continue}
+const h=v[4]*(1+(t.l-1)*.45)*s/48*t.a;block(x,y,.14,h,v[3],t.k!='cami'&&t.k!='fab');
+if(t.k=='cami'){block(x+.3,y-.3,.44,h+s*.7*t.a,'#e8e8e0');g.fillStyle='#5f8f9c';g.beginPath();g.arc(c[0],c[1]-h,s*.17,Math.PI,0);g.fill()}
+else emoji(v[1],c[0],c[1]-h+s*.05,s*.28);
+if(t.l>1)emoji('★'.repeat(t.l-1),c[0],c[1]-h-s*.25,s*.2)}}
+draw();
+const pts=new Map();let moved=0,dist=0;
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);if(!pts.size)moved=0;pts.set(e.pointerId,[e.clientX,e.clientY]);dist=0};
+cv.onpointermove=e=>{const o=pts.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY];pts.set(e.pointerId,n);
+if(pts.size>1){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(dist)zoom=Math.max(.7,Math.min(3,zoom*d/dist));dist=d;moved=99}
+else{ox+=n[0]-o[0];oy+=n[1]-o[1];moved+=Math.abs(n[0]-o[0])+Math.abs(n[1]-o[1])}};
+cv.onpointercancel=e=>pts.delete(e.pointerId);
+cv.onpointerup=e=>{pts.delete(e.pointerId);if(pts.size||moved>10)return;const r=cv.getBoundingClientRect(),s=S*zoom,a=(e.clientX-r.left-W/2-ox)/(s/2),b=(e.clientY-r.top-H/2-oy)/(s/4)+N,x=Math.floor((a+b)/2),y=Math.floor((b-a)/2);if(x>=0&&y>=0&&x<N&&y<N)tap(x,y)};
+</script></body></html>
